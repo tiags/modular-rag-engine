@@ -6,6 +6,9 @@ name = "law"
 title = "Canadian law"
 
 [passages]
+# How this library numbers its paragraphs, such as [12]. Leave this out
+# for documents without numbers, and they are split by length instead.
+paragraph_marker = '(?:^[ \t]*|(?<=\s)(?=\[\d+\]\s+[^a-z\s]))\[(\d+)\]'
 maximum_characters = 2000
 overlap_characters = 400
 

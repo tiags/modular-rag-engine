@@ -21,3 +21,7 @@ In progress. The database is running, and the search engine is next.
 ## Built With
 
 Python, PostgreSQL with pgvector, and Docker.
+
+## Limitations
+
+Given Law cases paragraph splitter logic, quoted paragraphs from another case can occasionally be mistaken for the next paragraph. This may affect up to 3% of documents.
