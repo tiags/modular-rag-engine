@@ -1,0 +1,10 @@
+# Downloaded documents
+/data/
+
+# Secrets
+.env
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
