@@ -36,15 +36,20 @@ def split_by_length(text, maximum_characters, overlap_characters):
     while start < len(text):
         end = min(start + maximum_characters, len(text))
         if end < len(text):
-            last_sentence_end = text.rfind(". ", start, end)
-            if last_sentence_end > start + maximum_characters // 2:
-                end = last_sentence_end + 1
+            for boundary in (". ", "\n", " "):
+                boundary_position = text.rfind(boundary, start, end)
+                if boundary_position > start + maximum_characters // 2:
+                    end = boundary_position + len(boundary)
+                    break
 
         passages.append(text[start:end].strip())
 
         if end == len(text):
             break
         start = end - overlap_characters
+        next_space = text.find(" ", start, end)
+        if next_space != -1:
+            start = next_space + 1
     return passages
 
 
