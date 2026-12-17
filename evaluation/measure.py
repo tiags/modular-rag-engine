@@ -1,0 +1,63 @@
+"""Score the search against questions with known correct documents.
+
+Run with: python -m evaluation.measure law
+"""
+
+import importlib
+import sys
+
+from engine.search import search
+
+PASSAGES_TO_FETCH = 200
+CUTOFFS = [1, 5, 10, 25]
+
+
+def rank_documents(results):
+    """Return each citation once, in the order it first appears."""
+    return list(dict.fromkeys(result["citation"] for result in results))
+
+
+def recall_at(cutoff, ranked_citations, correct_citations):
+    """Return the share of correct documents found in the top results."""
+    found = correct_citations & set(ranked_citations[:cutoff])
+    return len(found) / len(correct_citations)
+
+
+def reciprocal_rank(ranked_citations, correct_citations):
+    """Return 1 divided by the place of the first correct document."""
+    for place, citation in enumerate(ranked_citations, start=1):
+        if citation in correct_citations:
+            return 1 / place
+    return 0
+
+
+def measure(library_name):
+    """Print the average scores over every question."""
+    questions = list(
+        importlib.import_module(f"libraries.{library_name}.questions").read_questions()
+    )
+    recall_totals = dict.fromkeys(CUTOFFS, 0)
+    reciprocal_rank_total = 0
+
+    for number, question in enumerate(questions, start=1):
+        results = search(question["question"], library_name, PASSAGES_TO_FETCH)
+        ranked_citations = rank_documents(results)
+        correct_citations = question["correct_citations"]
+
+        for cutoff in CUTOFFS:
+            recall_totals[cutoff] += recall_at(
+                cutoff, ranked_citations, correct_citations
+            )
+        reciprocal_rank_total += reciprocal_rank(ranked_citations, correct_citations)
+
+        if number % 50 == 0:
+            print(f"{number} of {len(questions)} questions", flush=True)
+
+    print()
+    for cutoff in CUTOFFS:
+        print(f"Recall@{cutoff}: {recall_totals[cutoff] / len(questions):.3f}")
+    print(f"MRR: {reciprocal_rank_total / len(questions):.3f}")
+
+
+if __name__ == "__main__":
+    measure(sys.argv[1])
