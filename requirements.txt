@@ -4,3 +4,4 @@ pyarrow
 ollama
 psycopg[binary]
 python-dotenv
+fastembed

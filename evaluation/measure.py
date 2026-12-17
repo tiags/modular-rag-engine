@@ -7,8 +7,10 @@ import importlib
 import sys
 
 from engine.search import search
+from engine.rerank import rerank
 
 PASSAGES_TO_FETCH = 200
+PASSAGES_TO_RERANK = 50
 CUTOFFS = [1, 5, 10, 25]
 
 
@@ -34,7 +36,7 @@ def reciprocal_rank(ranked_citations, correct_citations):
     return 0
 
 
-def measure(library_name):
+def measure(library_name, use_reranker):
     """Print the average scores over every question."""
     questions = list(
         importlib.import_module(f"libraries.{library_name}.questions").read_questions()
@@ -45,6 +47,9 @@ def measure(library_name):
 
     for number, question in enumerate(questions, start=1):
         results = search(question["question"], library_name, PASSAGES_TO_FETCH)
+        if use_reranker:
+            best_results = rerank(question["question"], results[:PASSAGES_TO_RERANK])
+            results = best_results + results[PASSAGES_TO_RERANK:]
         ranked_citations = rank_documents(results)
         correct_citations = question["correct_citations"]
 
@@ -68,4 +73,4 @@ def measure(library_name):
 
 
 if __name__ == "__main__":
-    measure(sys.argv[1])
+        measure(sys.argv[1], use_reranker="rerank" in sys.argv)
