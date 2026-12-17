@@ -8,14 +8,14 @@ A user asks a question and the engine brings forward the relevant literature, wi
 
 ## Evaluation
 
-Tested on 532 legal questions with known correct cases (CanLegalRAGBench):
+Tested on 532 legal questions with known correct cases from [CanLegalRAGBench](https://huggingface.co/datasets/UBC-VL/CanLegalRAGBench), a benchmark by researchers at the University of British Columbia:
 
 | Version | Correct case in top 5 | MRR |
 |---|---|---|
 | Baseline | 69.7% | 0.507 |
 | With MiniLM reranker | 68.2% | 0.475 |
-#todo
-The engine should provide built-in evaluation on its ongoing accuracy.
+
+MRR measures how high the first correct case appears, from 0 to 1.
 
 ## Current Libraries
 
@@ -23,7 +23,7 @@ The engine should provide built-in evaluation on its ongoing accuracy.
 
 ## Status
 
-Search and evaluation are working. Chatbot, Docker packaging and a live demo are next.
+Search and evaluation are working. Chatbot, Docker packaging and a live demo are next. The engine should provide built-in evaluation on its ongoing accuracy.
 
 ## Built With
 
