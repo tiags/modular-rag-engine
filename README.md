@@ -8,7 +8,14 @@ A user asks a question and the engine brings forward the relevant literature, wi
 
 ## Evaluation
 
-The engine also provides built-in evaluation on its ongoing accuracy.
+Tested on 532 legal questions with known correct cases (CanLegalRAGBench):
+
+| Version | Correct case in top 5 | MRR |
+|---|---|---|
+| Baseline | 69.7% | 0.507 |
+| With MiniLM reranker | 68.2% | 0.475 |
+#todo
+The engine should provide built-in evaluation on its ongoing accuracy.
 
 ## Current Libraries
 
@@ -16,7 +23,7 @@ The engine also provides built-in evaluation on its ongoing accuracy.
 
 ## Status
 
-In progress. The database is running, and the search engine is next.
+Search and evaluation are working. Chatbot, Docker packaging and a live demo are next.
 
 ## Built With
 
