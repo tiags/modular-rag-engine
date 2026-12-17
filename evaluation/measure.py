@@ -1,6 +1,6 @@
 """Score the search against questions with known correct documents.
 
-Run with: python -m evaluation.measure law
+Run with: python -m evaluation.measure {library}
 """
 
 import importlib
@@ -22,6 +22,9 @@ def recall_at(cutoff, ranked_citations, correct_citations):
     found = correct_citations & set(ranked_citations[:cutoff])
     return len(found) / len(correct_citations)
 
+def hit_at(cutoff, ranked_citations, correct_citations):
+    """Return True if any correct document is in the top results."""
+    return bool(correct_citations & set(ranked_citations[:cutoff]))
 
 def reciprocal_rank(ranked_citations, correct_citations):
     """Return 1 divided by the place of the first correct document."""
@@ -37,6 +40,7 @@ def measure(library_name):
         importlib.import_module(f"libraries.{library_name}.questions").read_questions()
     )
     recall_totals = dict.fromkeys(CUTOFFS, 0)
+    hit_totals = dict.fromkeys(CUTOFFS, 0)
     reciprocal_rank_total = 0
 
     for number, question in enumerate(questions, start=1):
@@ -48,6 +52,7 @@ def measure(library_name):
             recall_totals[cutoff] += recall_at(
                 cutoff, ranked_citations, correct_citations
             )
+            hit_totals[cutoff] += hit_at(cutoff, ranked_citations, correct_citations)
         reciprocal_rank_total += reciprocal_rank(ranked_citations, correct_citations)
 
         if number % 50 == 0:
@@ -55,7 +60,10 @@ def measure(library_name):
 
     print()
     for cutoff in CUTOFFS:
-        print(f"Recall@{cutoff}: {recall_totals[cutoff] / len(questions):.3f}")
+        print(
+            f"Top {cutoff}:  hit {hit_totals[cutoff] / len(questions):.3f}"
+            f"  recall {recall_totals[cutoff] / len(questions):.3f}"
+        )
     print(f"MRR: {reciprocal_rank_total / len(questions):.3f}")
 
 
