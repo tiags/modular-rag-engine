@@ -71,4 +71,23 @@ def split_document(document_text, passage_settings):
             passage_settings["overlap_characters"],
         ):
             passages.append({"number": section["number"], "text": passage_text})
+
+    if passage_settings.get("group_paragraphs"):
+        return group_neighbours(passages, passage_settings["maximum_characters"])
     return passages
+
+
+def group_neighbours(passages, maximum_characters):
+    """Join neighbouring paragraphs while they fit the maximum length."""
+    groups = []
+    for passage in passages:
+        if groups:
+            current = groups[-1]
+            joined_text = current["text"] + "\n\n" + passage["text"]
+            is_new_paragraph = passage["number"] != current["last_number"]
+            if is_new_paragraph and len(joined_text) <= maximum_characters:
+                current["text"] = joined_text
+                current["last_number"] = passage["number"]
+                continue
+        groups.append({**passage, "last_number": passage["number"]})
+    return groups

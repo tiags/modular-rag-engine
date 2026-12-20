@@ -10,6 +10,7 @@ title = "Canadian law"
 # for documents without numbers, and they are split by length instead.
 paragraph_marker = '(?:^[ \t]*|(?<=\s)(?=\[\d+\]\s+[^a-z\s]))\[(\d+)\]'
 maximum_characters = 2000
+group_paragraphs = true
 overlap_characters = 400
 
 [search]

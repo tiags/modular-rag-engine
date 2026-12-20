@@ -16,8 +16,8 @@ INSERT_DOCUMENT = """
 """
 
 INSERT_PASSAGE = """
-    INSERT INTO passages (document_id, position, paragraph_number, text)
-    VALUES (%s, %s, %s, %s)
+    INSERT INTO passages (document_id, position, paragraph_number, last_paragraph_number, text)
+    VALUES (%s, %s, %s, %s, %s)
 """
 
 
@@ -52,7 +52,13 @@ def load_library(library_name):
             cursor.executemany(
                 INSERT_PASSAGE,
                 [
-                    (document_id, position, passage["number"], passage["text"])
+                    (
+                        document_id,
+                        position,
+                        passage["number"],
+                        passage.get("last_number", passage["number"]),
+                        passage["text"],
+                    )
                     for position, passage in enumerate(passages)
                 ],
             )

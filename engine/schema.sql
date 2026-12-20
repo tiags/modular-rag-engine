@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS passages (
     document_id       BIGINT NOT NULL REFERENCES documents (id) ON DELETE CASCADE,
     position          INTEGER NOT NULL,
     paragraph_number  INTEGER,
+    last_paragraph_number  INTEGER,
     text              TEXT NOT NULL,
     UNIQUE (document_id, position)
 );
