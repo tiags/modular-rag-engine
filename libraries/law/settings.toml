@@ -12,6 +12,7 @@ paragraph_marker = '(?:^[ \t]*|(?<=\s)(?=\[\d+\]\s+[^a-z\s]))\[(\d+)\]'
 maximum_characters = 2000
 group_paragraphs = true
 overlap_characters = 400
+section_heading = '^\s*(?:[IVX]+\.|[A-Z]\.|\d+\.)?\s*(Overview|Introduction|Background|Facts|Issues?|Analysis|Discussion|Standard of Review|Conclusion|Disposition|Decision|Reasons|Judgment)\s*:?\s*$'
 
 [search]
 number_of_results = 5
