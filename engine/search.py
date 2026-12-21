@@ -9,7 +9,7 @@ import tomllib
 from psycopg.rows import dict_row
 
 from engine.database import connect
-from engine.embed import EMBEDDING_MODEL, embed_question
+from engine.embed import EMBEDDING_MODEL, embed_question_with
 
 FIND_CLOSEST_PASSAGES = """
     SELECT
@@ -27,16 +27,16 @@ FIND_CLOSEST_PASSAGES = """
 """
 
 
-def search(question_text, library_name, number_of_results):
+def search(question_text, library_name, number_of_results, model_name=EMBEDDING_MODEL):
     """Return the closest passages, best match first."""
-    question_vector = str(embed_question(question_text))
+    question_vector = str(embed_question_with(model_name, question_text))
     with connect() as connection, connection.cursor(row_factory=dict_row) as cursor:
         cursor.execute(
             FIND_CLOSEST_PASSAGES,
             {
                 "question_vector": question_vector,
                 "library": library_name,
-                "model": EMBEDDING_MODEL,
+                "model": model_name,
                 "number_of_results": number_of_results,
             },
         )

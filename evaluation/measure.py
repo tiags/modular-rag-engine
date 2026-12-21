@@ -6,8 +6,10 @@ Run with: python -m evaluation.measure {library}
 import importlib
 import sys
 
+from engine.embed import EMBEDDING_MODEL
 from engine.search import search
 from engine.rerank import rerank
+
 
 PASSAGES_TO_FETCH = 200
 PASSAGES_TO_RERANK = 50
@@ -36,7 +38,7 @@ def reciprocal_rank(ranked_citations, correct_citations):
     return 0
 
 
-def measure(library_name, use_reranker):
+def measure(library_name, use_reranker, model_name):
     """Print the average scores over every question."""
     questions = list(
         importlib.import_module(f"libraries.{library_name}.questions").read_questions()
@@ -46,7 +48,7 @@ def measure(library_name, use_reranker):
     reciprocal_rank_total = 0
 
     for number, question in enumerate(questions, start=1):
-        results = search(question["question"], library_name, PASSAGES_TO_FETCH)
+        results = search(question["question"], library_name, PASSAGES_TO_FETCH, model_name)
         if use_reranker:
             best_results = rerank(question["question"], results[:PASSAGES_TO_RERANK])
             results = best_results + results[PASSAGES_TO_RERANK:]
@@ -73,4 +75,6 @@ def measure(library_name, use_reranker):
 
 
 if __name__ == "__main__":
-        measure(sys.argv[1], use_reranker="rerank" in sys.argv)
+    model_arguments = [argument for argument in sys.argv[2:] if argument != "rerank"]
+    model_name = model_arguments[0] if model_arguments else EMBEDDING_MODEL
+    measure(sys.argv[1], use_reranker="rerank" in sys.argv, model_name=model_name)
