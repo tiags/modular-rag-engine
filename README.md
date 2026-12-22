@@ -27,7 +27,8 @@ MRR (Mean Reciprocal Rank) measures how high the first correct case appears, fro
 
 - Applying MiniLM reranker made results slightly worse, possibly due to long and domain-specific test questions vs general knowledge it was trained on.
 - Grouping neighbouring paragraphs (<= 2,000 characters) offered greater context and improved 'top 5' results.
-- A legal-specific model (litil) did not beat its general-purpose parent (Octen) on Canadian case law. Possibly due to litil being trained on US, German, and Chinese law and then being tested on Canadian law. (similar, yet different enough)
+- A legal-specific model (litil) did not beat its general-purpose parent (Octen) on Canadian case law, possibly because of litil being trained on US, German, and Chinese law and then being tested on Canadian law. (similar, yet different enough)
+- Keeping groups within document sections made no measurable difference to accuracy, but is worthwhile for cleaner citations later.
 
 ## Current Libraries
 
