@@ -28,7 +28,7 @@ def test_words_are_never_cut_in_half():
 
 SECTION_SETTINGS = {
     "paragraph_marker": r"^\[(\d+)\]",
-    "section_heading": r"^\s*(?:[IVX]+\.)?\s*(Overview|Analysis|Disposition)\s*$",
+        "main_heading": r"^(?:[IVX]+\.\s|(?:Overview|Introduction|Background|Facts|Issues?|Analysis|Discussion|Standard of Review|Conclusion|Disposition|Decision|Reasons|Judgment)$)",
     "maximum_characters": 2000,
     "overlap_characters": 400,
     "group_paragraphs": True,

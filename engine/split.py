@@ -61,10 +61,9 @@ def split_document(document_text, passage_settings):
     if not paragraphs:
         paragraphs = [{"number": None, "text": document_text}]
 
-    section_heading = passage_settings.get("section_heading")
-    if section_heading:
-        paragraphs = move_headings_forward(paragraphs, section_heading)
-
+    main_heading = passage_settings.get("main_heading")
+    if main_heading and not is_hard_wrapped(document_text):
+        paragraphs = move_headings_forward(paragraphs, main_heading)
     passages = []
     for paragraph in paragraphs:
         pieces = split_by_length(
@@ -83,29 +82,61 @@ def split_document(document_text, passage_settings):
         return group_neighbours(passages, passage_settings["maximum_characters"])
     return passages
 
-def move_headings_forward(paragraphs, section_heading):
+def is_hard_wrapped(document_text):
+    """True if most longer lines break mid-sentence, like a typewriter copy."""
+    long_lines = [line.strip() for line in document_text.splitlines() if len(line.strip()) > 40]
+    if not long_lines:
+        return False
+    lines_ending_mid_sentence = [
+        line for line in long_lines if line[-1].isalpha() or line[-1] == ","
+    ]
+    return len(lines_ending_mid_sentence) / len(long_lines) > 0.5
+
+
+def is_heading_shaped(line):
+    """A short line that doesn't end like a sentence or a list item."""
+    return (
+        0 < len(line) <= 120
+        and not line.startswith("[")
+        and not line.endswith((".", ";", ",", ":"))
+    )
+
+
+def take_trailing_headings(paragraph_text):
+    """Split up to three heading lines off the end of a paragraph."""
+    lines = paragraph_text.split("\n")
+    heading_lines = []
+    while len(lines) > 1:
+        last_line = lines[-1].strip()
+        if not last_line:
+            lines.pop()
+            continue
+        if len(heading_lines) == 3 or not is_heading_shaped(last_line):
+            break
+        heading_lines.insert(0, lines.pop().strip())
+    return "\n".join(lines).strip(), heading_lines
+
+
+def move_headings_forward(paragraphs, main_heading):
     """Move each heading to the start of the paragraph it introduces.
 
     A heading sits between two numbered paragraphs, so the splitter leaves it
-    at the end of the earlier one. This moves it to the next paragraph and
-    marks that paragraph as the start of a new section.
+    at the end of the earlier one. Only main headings start a new section.
     """
-    heading_pattern = re.compile(section_heading, re.IGNORECASE | re.MULTILINE)
-    carried_heading = None
+    main_heading_pattern = re.compile(main_heading, re.IGNORECASE)
+    carried_headings = []
     for paragraph in paragraphs:
-        heading = heading_pattern.search(paragraph["text"])
-        next_heading = None
-        if heading:
-            next_heading = paragraph["text"][heading.start():].strip()
-            paragraph["text"] = paragraph["text"][:heading.start()].strip()
+        paragraph_text, next_headings = take_trailing_headings(paragraph["text"])
+        paragraph["starts_section"] = any(
+            main_heading_pattern.match(heading) for heading in carried_headings
+        )
+        if carried_headings:
+            paragraph_text = "\n".join(carried_headings) + "\n\n" + paragraph_text
+        paragraph["text"] = paragraph_text
+        carried_headings = next_headings
 
-        paragraph["starts_section"] = carried_heading is not None
-        if carried_heading:
-            paragraph["text"] = carried_heading + "\n\n" + paragraph["text"]
-        carried_heading = next_heading
-
-    if carried_heading:
-        paragraphs[-1]["text"] += "\n\n" + carried_heading
+    if carried_headings:
+        paragraphs[-1]["text"] += "\n\n" + "\n".join(carried_headings)
     return paragraphs
 
 

@@ -10,15 +10,18 @@ A user asks a question and the engine brings forward the relevant literature, wi
 
 Tested on 532 legal questions with known correct cases from [CanLegalRAGBench](https://huggingface.co/datasets/UBC-VL/CanLegalRAGBench), a benchmark by researchers at the University of British Columbia:
 
-| Passages | Embedding model | Reranker | Correct case in top 5 | MRR |
+MRR (Mean Reciprocal Rank) measures how high the first correct case appears, from 0 to 1.
+
+| Passages | Embedding model | Reranker | Correct cases in top 5 | MRR |
 |---|---|---|---|---|
 | One numbered paragraph each (~520 characters) | nomic-embed-text | None | 69.7% | 0.507 |
 | One numbered paragraph each (~520 characters) | nomic-embed-text | MiniLM | 68.2% | 0.475 |
 | Neighbouring paragraphs joined up to 2,000 characters | nomic-embed-text | None | 71.2% | 0.498 |
 | Neighbouring paragraphs joined up to 2,000 characters | litil-embed-0.6b (legal) | None | 71.2% | 0.525 |
 | Neighbouring paragraphs joined up to 2,000 characters | **Octen-Embedding-0.6B** | None | **74.6%** | **0.530** |
-
-MRR (Mean Reciprocal Rank) measures how high the first correct case appears, from 0 to 1.
+| Neighbouring paragraphs joined up to 2,000 characters | Octen-Embedding-0.6B | MiniLM | 71.6% | 0.518 |
+| Paragraphs joined within sections (heading words), up to 2,000 characters | Octen-Embedding-0.6B | None | 74.4% | 0.525 |
+| Paragraphs joined within sections (heading shape, wrapped text skipped), up to 2,000 characters | Octen-Embedding-0.6B | None | 74.2% | 0.521 |
 
 **Findings**
 
