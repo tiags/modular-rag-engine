@@ -20,6 +20,20 @@ def rank_documents(results):
     """Return each citation once, in the order it first appears."""
     return list(dict.fromkeys(result["citation"] for result in results))
 
+def rank_documents_by_all_passages(results, passages_counted=3):
+    """Rank each case by its best few passages together, not just its best one.
+
+    Each passage adds 1 divided by its place in the results, so a case with
+    several good passages can overtake a case with one lucky passage.
+    """
+    case_scores = {}
+    passages_seen = {}
+    for place, result in enumerate(results, start=1):
+        citation = result["citation"]
+        if passages_seen.get(citation, 0) < passages_counted:
+            case_scores[citation] = case_scores.get(citation, 0) + 1 / place
+            passages_seen[citation] = passages_seen.get(citation, 0) + 1
+    return sorted(case_scores, key=case_scores.get, reverse=True)
 
 def recall_at(cutoff, ranked_citations, correct_citations):
     """Return the share of correct documents found in the top results."""
@@ -37,8 +51,7 @@ def reciprocal_rank(ranked_citations, correct_citations):
             return 1 / place
     return 0
 
-
-def measure(library_name, use_reranker, model_name):
+def measure(library_name, use_reranker, model_name, passages_per_case=None):
     """Print the average scores over every question."""
     questions = list(
         importlib.import_module(f"libraries.{library_name}.questions").read_questions()
@@ -52,7 +65,10 @@ def measure(library_name, use_reranker, model_name):
         if use_reranker:
             best_results = rerank(question["question"], results[:PASSAGES_TO_RERANK])
             results = best_results + results[PASSAGES_TO_RERANK:]
-        ranked_citations = rank_documents(results)
+        if passages_per_case:
+            ranked_citations = rank_documents_by_all_passages(results, passages_per_case)
+        else:
+            ranked_citations = rank_documents(results)
         correct_citations = question["correct_citations"]
 
         for cutoff in CUTOFFS:
@@ -73,8 +89,17 @@ def measure(library_name, use_reranker, model_name):
         )
     print(f"MRR: {reciprocal_rank_total / len(questions):.3f}")
 
-
 if __name__ == "__main__":
-    model_arguments = [argument for argument in sys.argv[2:] if argument != "rerank"]
+    case_arguments = [argument for argument in sys.argv[2:] if argument.startswith("cases=")]
+    passages_per_case = int(case_arguments[0].split("=")[1]) if case_arguments else None
+    model_arguments = [
+        argument for argument in sys.argv[2:]
+        if argument != "rerank" and not argument.startswith("cases=")
+    ]
     model_name = model_arguments[0] if model_arguments else EMBEDDING_MODEL
-    measure(sys.argv[1], use_reranker="rerank" in sys.argv, model_name=model_name)
+    measure(
+        sys.argv[1],
+        use_reranker="rerank" in sys.argv,
+        model_name=model_name,
+        passages_per_case=passages_per_case,
+    )
