@@ -12,7 +12,7 @@ Tested on 532 legal questions with known correct cases from [CanLegalRAGBench](h
 
 MRR (Mean Reciprocal Rank) measures how high the first correct case appears, from 0 to 1.
 
-| Passages | Embedding model | Reranker | Case score | Correct cases in top 5 | MRR |
+| Passages | Search | Reranker | Case score | Correct cases in top 5 | MRR |
 |---|---|---|---|---|---|
 | One numbered paragraph each (~520 characters) | nomic-embed-text | None | Best passage | 69.7% | 0.507 |
 | One numbered paragraph each (~520 characters) | nomic-embed-text | MiniLM | Best passage | 68.2% | 0.475 |
@@ -24,6 +24,9 @@ MRR (Mean Reciprocal Rank) measures how high the first correct case appears, fro
 | Paragraphs joined within sections (heading shape, wrapped text skipped), up to 2,000 characters | Octen-Embedding-0.6B | None | Best passage | 74.2% | 0.521 |
 | Paragraphs joined within sections (heading shape, wrapped text skipped), up to 2,000 characters | Octen-Embedding-0.6B | None | Best 3 passages | 75.0% | 0.528 |
 | Paragraphs joined within sections (heading shape, wrapped text skipped), up to 2,000 characters | **Octen-Embedding-0.6B** | None | **Best 5 passages** | **75.6%** | **0.534** |
+| Paragraphs joined within sections (heading shape, wrapped text skipped), up to 2,000 characters | Keywords only (Postgres ts_rank) | None | Best passage | 53.6% | 0.373 |
+| Paragraphs joined within sections (heading shape, wrapped text skipped), up to 2,000 characters | Octen + keywords (RRF, equal weights) | None | Best 5 passages | 72.7% | 0.508 |
+| Paragraphs joined within sections (heading shape, wrapped text skipped), up to 2,000 characters | Octen + keywords (RRF, 70/30) | None | Best 5 passages | 75.4% | 0.528 |
 
 **Findings**
 
@@ -31,6 +34,7 @@ MRR (Mean Reciprocal Rank) measures how high the first correct case appears, fro
 - Grouping neighbouring paragraphs (<= 2,000 characters) offered greater context and improved 'top 5' results.
 - A legal-specific model (litil) did not beat its general-purpose parent (Octen) on Canadian case law, possibly because of litil being trained on US, German, and Chinese law and then being tested on Canadian law. (similar, yet different enough)
 - Keeping groups within document sections made no measurable difference to accuracy, but is worthwhile for cleaner citations later.
+- Hybrid search made results worse when both dense and sparse (keyword) search were equal. Weighting Octen 70/30 against keywords brought it level, with a small gain in the top 10.
 
 ## Current Libraries
 

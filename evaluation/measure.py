@@ -7,7 +7,7 @@ import importlib
 import sys
 
 from engine.embed import EMBEDDING_MODEL
-from engine.search import search
+from engine.search import search, search_keywords, hybrid_search
 from engine.rerank import rerank
 
 
@@ -51,7 +51,7 @@ def reciprocal_rank(ranked_citations, correct_citations):
             return 1 / place
     return 0
 
-def measure(library_name, use_reranker, model_name, passages_per_case=None):
+def measure(library_name, use_reranker, model_name, passages_per_case=None, use_keywords=False, use_hybrid=False):
     """Print the average scores over every question."""
     questions = list(
         importlib.import_module(f"libraries.{library_name}.questions").read_questions()
@@ -61,7 +61,12 @@ def measure(library_name, use_reranker, model_name, passages_per_case=None):
     reciprocal_rank_total = 0
 
     for number, question in enumerate(questions, start=1):
-        results = search(question["question"], library_name, PASSAGES_TO_FETCH, model_name)
+        if use_keywords:
+            results = search_keywords(question["question"], library_name, PASSAGES_TO_FETCH)
+        elif use_hybrid:
+            results = hybrid_search(question["question"], library_name, PASSAGES_TO_FETCH, model_name)
+        else:
+            results = search(question["question"], library_name, PASSAGES_TO_FETCH, model_name)
         if use_reranker:
             best_results = rerank(question["question"], results[:PASSAGES_TO_RERANK])
             results = best_results + results[PASSAGES_TO_RERANK:]
@@ -94,7 +99,7 @@ if __name__ == "__main__":
     passages_per_case = int(case_arguments[0].split("=")[1]) if case_arguments else None
     model_arguments = [
         argument for argument in sys.argv[2:]
-        if argument != "rerank" and not argument.startswith("cases=")
+        if argument not in ("rerank", "keywords", "hybrid") and not argument.startswith("cases=")
     ]
     model_name = model_arguments[0] if model_arguments else EMBEDDING_MODEL
     measure(
@@ -102,4 +107,6 @@ if __name__ == "__main__":
         use_reranker="rerank" in sys.argv,
         model_name=model_name,
         passages_per_case=passages_per_case,
+        use_keywords="keywords" in sys.argv,
+        use_hybrid="hybrid" in sys.argv,
     )

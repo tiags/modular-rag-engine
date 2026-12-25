@@ -1,4 +1,4 @@
-"""Find the passages closest in meaning to a question.
+"""Find the passages by meaning or by keywords, closest to query.
 
 Run with: python -m engine.search law "Your question here"
 """
@@ -11,8 +11,11 @@ from psycopg.rows import dict_row
 from engine.database import connect
 from engine.embed import EMBEDDING_MODEL, embed_question_with
 
+RRF_CONSTANT = 60
+
 FIND_CLOSEST_PASSAGES = """
     SELECT
+        passages.id AS passage_id,
         documents.citation,
         documents.title,
         passages.paragraph_number,
@@ -41,6 +44,70 @@ def search(question_text, library_name, number_of_results, model_name=EMBEDDING_
             },
         )
         return cursor.fetchall()
+
+
+FIND_KEYWORD_PASSAGES = """
+    WITH keyword_query AS (
+        SELECT replace(
+            plainto_tsquery('english', %(question_text)s)::text, ' & ', ' | '
+        )::tsquery AS query
+    )
+    SELECT
+        passages.id AS passage_id,
+        documents.citation,
+        documents.title,
+        passages.paragraph_number,
+        passages.text,
+        ts_rank(passages.search_words, keyword_query.query) AS keyword_score
+    FROM passages
+    JOIN documents ON documents.id = passages.document_id
+    CROSS JOIN keyword_query
+    WHERE documents.library = %(library)s
+      AND passages.search_words @@ keyword_query.query
+    ORDER BY keyword_score DESC
+    LIMIT %(number_of_results)s
+"""
+
+
+def search_keywords(question_text, library_name, number_of_results):
+    """Return the passages sharing the most words with the question, best first."""
+    with connect() as connection, connection.cursor(row_factory=dict_row) as cursor:
+        cursor.execute(
+            FIND_KEYWORD_PASSAGES,
+            {
+                "question_text": question_text,
+                "library": library_name,
+                "number_of_results": number_of_results,
+            },
+        )
+        return cursor.fetchall()
+    
+    
+def merge_with_rrf(result_lists, list_weights, rrf_constant=RRF_CONSTANT):
+    """Merge ranked passage lists into one.
+
+    Each passage scores 1 / (rrf_constant + place) in every list it appears
+    in, and its scores are added up. Only places count, never raw scores.
+    """
+    rrf_scores = {}
+    passages_by_id = {}
+    for results, list_weight in zip(result_lists, list_weights):
+        for place, result in enumerate(results, start=1):
+            passage_id = result["passage_id"]
+            rrf_scores[passage_id] = (
+                rrf_scores.get(passage_id, 0) + list_weight / (rrf_constant + place)
+            )
+            passages_by_id.setdefault(passage_id, result)
+    ranked_passage_ids = sorted(rrf_scores, key=rrf_scores.get, reverse=True)
+    return [passages_by_id[passage_id] for passage_id in ranked_passage_ids]
+
+
+def hybrid_search(question_text, library_name, number_of_results, model_name=EMBEDDING_MODEL):
+    """Search by meaning and by keywords, then merge the two lists with RRF."""
+    meaning_results = search(question_text, library_name, number_of_results, model_name)
+    keyword_results = search_keywords(question_text, library_name, number_of_results)
+    merged_results = merge_with_rrf([meaning_results, keyword_results], [0.7, 0.3])
+    return merged_results[:number_of_results]
 
 
 if __name__ == "__main__":
