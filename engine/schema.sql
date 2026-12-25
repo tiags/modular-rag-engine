@@ -21,8 +21,11 @@ CREATE TABLE IF NOT EXISTS passages (
     paragraph_number  INTEGER,
     last_paragraph_number  INTEGER,
     text              TEXT NOT NULL,
+    search_words TSVECTOR GENERATED ALWAYS AS (to_tsvector('english', text)) STORED,
     UNIQUE (document_id, position)
 );
+
+CREATE INDEX IF NOT EXISTS passages_search_words_index ON passages USING GIN (search_words);
 
 -- One vector per passage, per embedding model.
 CREATE TABLE IF NOT EXISTS embeddings (
