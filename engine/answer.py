@@ -1,9 +1,13 @@
 """Answer a question from a library, citing the passages used."""
 
+import ollama
+
 from engine.search import hybrid_search, rank_documents_by_all_passages
+
 
 PASSAGES_TO_SEARCH = 200
 PASSAGES_COUNTED_PER_CASE = 5
+ANSWER_MODEL = "qwen3.5:35b-a3b"
 
 
 def find_sources(question_text, library_name, model_name, number_of_cases=5, passages_shown_per_case=2):
@@ -37,3 +41,13 @@ def build_prompt(question_text, sources, library_name):
     with open(f"libraries/{library_name}/prompt.txt") as prompt_file:
         prompt_template = prompt_file.read()
     return prompt_template.format(sources=format_sources(sources), question=question_text)
+
+def generate_answer(prompt, answer_model=ANSWER_MODEL):
+    """Send the prompt to a local model through Ollama and return its answer."""
+    response = ollama.chat(
+        model=answer_model,
+        messages=[{"role": "user", "content": prompt}],
+        options={"temperature": 0.2, "num_ctx": 16384},
+        think=False,
+    )
+    return response["message"]["content"]
