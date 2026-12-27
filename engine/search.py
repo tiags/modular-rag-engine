@@ -19,6 +19,7 @@ FIND_CLOSEST_PASSAGES = """
         documents.citation,
         documents.title,
         passages.paragraph_number,
+        passages.last_paragraph_number,
         passages.text,
         1 - (embeddings.embedding <=> %(question_vector)s::vector) AS similarity
     FROM embeddings

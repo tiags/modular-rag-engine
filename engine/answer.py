@@ -16,3 +16,24 @@ def find_sources(question_text, library_name, model_name, number_of_cases=5, pas
         case_passages = [result for result in results if result["citation"] == citation]
         sources.extend(case_passages[:passages_shown_per_case])
     return sources
+
+def format_sources(sources):
+    """Number each passage, with its citation and paragraphs as a header."""
+    formatted_sources = []
+    for number, source in enumerate(sources, start=1):
+        header = source["citation"]
+        first_paragraph = source["paragraph_number"]
+        last_paragraph = source["last_paragraph_number"]
+        if first_paragraph and last_paragraph and last_paragraph != first_paragraph:
+            header += f", paras {first_paragraph}–{last_paragraph}"
+        elif first_paragraph:
+            header += f", para {first_paragraph}"
+        formatted_sources.append(f"Source {number} ({header})\n{source['text']}")
+    return "\n\n".join(formatted_sources)
+
+
+def build_prompt(question_text, sources, library_name):
+    """Fill the library's prompt with the question and its sources."""
+    with open(f"libraries/{library_name}/prompt.txt") as prompt_file:
+        prompt_template = prompt_file.read()
+    return prompt_template.format(sources=format_sources(sources), question=question_text)
