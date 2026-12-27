@@ -1,6 +1,8 @@
 """Answer a question from a library, citing the passages used."""
 
 import ollama
+import sys
+import tomllib
 
 from engine.search import hybrid_search, rank_documents_by_all_passages
 
@@ -51,3 +53,17 @@ def generate_answer(prompt, answer_model=ANSWER_MODEL):
         think=False,
     )
     return response["message"]["content"]
+
+if __name__ == "__main__":
+    library_name, question_text = sys.argv[1], sys.argv[2]
+    with open(f"libraries/{library_name}/settings.toml", "rb") as settings_file:
+        search_settings = tomllib.load(settings_file)["search"]
+
+    sources = find_sources(question_text, library_name, search_settings["embedding_model"])
+    print(generate_answer(build_prompt(question_text, sources, library_name)))
+
+    print("\nSources:")
+    for source in sources:
+        paragraph = f", para {source['paragraph_number']}" if source["paragraph_number"] else ""
+        print(f"\n{source['citation']}{paragraph}")        
+        print(source["text"][:300])
