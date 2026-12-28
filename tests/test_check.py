@@ -1,0 +1,66 @@
+from engine.check import check_answer, find_quoted_citations
+
+SOURCES = [
+    {
+        "citation": "2021 SST 180",
+        "paragraph_number": 18,
+        "last_paragraph_number": 21,
+        "text": (
+            "[18] In most cases, claimants have an obligation to make efforts to seek\n"
+            "alternative employment before making a unilateral decision to quit a job.\n\n"
+            "[21] As the Commission argues, the Appellant could have waited until she\n"
+            "had assurance of another job before leaving the one she had."
+        ),
+    },
+    {
+        "citation": "2023 ONSC 6964",
+        "paragraph_number": 70,
+        "last_paragraph_number": 72,
+        "text": (
+            "[72] However, as stated, the equalization and matrimonial home provisions\n"
+            'of the FLA do not apply since the Applicant and Respondent were not "spouses"\n'
+            "as defined by the FLA."
+        ),
+    },
+]
+
+
+def first_result(answer_text):
+    return check_answer(answer_text, SOURCES)[0]["result"]
+
+
+def test_finds_quote_and_citation():
+    found = find_quoted_citations('"Quit a job" (2021 SST 180, para 18). Why it matters.')
+    assert found == [{"quote": "Quit a job", "citation_text": "2021 SST 180, para 18"}]
+
+
+def test_real_quote_is_verified():
+    answer = '"The Appellant could have waited until she had assurance of another job" (2021 SST 180, para 21)'
+    assert first_result(answer) == "verified"
+
+
+def test_invented_quote_is_caught():
+    answer = '"Claimants are always entitled to benefits" (2021 SST 180, para 19)'
+    assert first_result(answer) == "quote not found in source"
+
+
+def test_paragraph_outside_source_is_caught():
+    answer = '"claimants have an obligation to make efforts" (2021 SST 180, para 40)'
+    assert first_result(answer) == "paragraph outside the source"
+
+
+def test_case_not_in_sources_is_caught():
+    answer = '"claimants have an obligation" (2019 FC 137, para 28)'
+    assert first_result(answer) == "citation not in sources"
+
+
+def test_different_quote_marks_still_match():
+    answer = (
+        "\"were not 'spouses' as defined by the FLA\" (2023 ONSC 6964, para 72, Ontario)"
+    )
+    assert first_result(answer) == "verified"
+
+
+def test_each_piece_around_an_ellipsis_is_checked():
+    answer = '"In most cases... before making a unilateral decision" (2021 SST 180, para 18)'
+    assert first_result(answer) == "verified"
