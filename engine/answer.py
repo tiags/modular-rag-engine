@@ -5,6 +5,7 @@ import sys
 import tomllib
 
 from engine.search import hybrid_search, rank_documents_by_all_passages
+from engine.check import check_answer
 
 
 PASSAGES_TO_SEARCH = 200
@@ -60,10 +61,18 @@ if __name__ == "__main__":
         search_settings = tomllib.load(settings_file)["search"]
 
     sources = find_sources(question_text, library_name, search_settings["embedding_model"])
-    print(generate_answer(build_prompt(question_text, sources, library_name)))
+    answer_text = generate_answer(build_prompt(question_text, sources, library_name))
+    print(answer_text)
+
+    checks = check_answer(answer_text, sources)
+    verified_count = sum(check["result"] == "verified" for check in checks)
+    print(f"\nQuote check: {verified_count} of {len(checks)} quotes verified")
+    for check in checks:
+        if check["result"] != "verified":
+            print(f"  ✗ {check['result']}: {check['citation_text']}")
 
     print("\nSources:")
     for source in sources:
         paragraph = f", para {source['paragraph_number']}" if source["paragraph_number"] else ""
-        print(f"\n{source['citation']}{paragraph}")        
+        print(f"\n{source['citation']}{paragraph}")
         print(source["text"][:300])
