@@ -60,29 +60,40 @@ def generate_answer(prompt, answer_model=ANSWER_MODEL):
     )
     return response["message"]["content"]
 
-if __name__ == "__main__":
-    library_name, question_text = sys.argv[1], sys.argv[2]
+def answer_question(question_text, library_name):
+    """Answer a question from a library, with its sources and trust score."""
     with open(f"libraries/{library_name}/settings.toml", "rb") as settings_file:
         library_settings = tomllib.load(settings_file)
-    search_settings = library_settings["search"]
 
-    sources, best_similarity = find_sources(question_text, library_name, search_settings["embedding_model"])
+    sources, best_similarity = find_sources(
+        question_text, library_name, library_settings["search"]["embedding_model"]
+    )
     answer_text = generate_answer(build_prompt(question_text, sources, library_name))
-    print(answer_text)
-
     checks = check_answer(answer_text, sources)
     trust = trust_score(best_similarity, checks, library_settings["trust"])
+    return {
+        "question": question_text,
+        "answer": answer_text,
+        "trust": trust,
+        "checks": checks,
+        "sources": sources,
+    }
+
+if __name__ == "__main__":
+    result = answer_question(sys.argv[2], sys.argv[1])
+    print(result["answer"])
+
+    trust = result["trust"]
     print(
         f"\nTrust: {trust['score']}/100 · {trust['source_label']} sources · "
         f"{trust['verified_count']} of {trust['quote_count']} quotes verified"
     )
-    
-    for check in checks:
+    for check in result["checks"]:
         if check["result"] != "verified":
             print(f"  ✗ {check['result']}: {check['citation_text']}")
 
     print("\nSources:")
-    for source in sources:
+    for source in result["sources"]:
         paragraph = f", para {source['paragraph_number']}" if source["paragraph_number"] else ""
         print(f"\n{source['citation']}{paragraph}")
         print(source["text"][:300])
