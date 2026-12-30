@@ -87,3 +87,10 @@ def test_pieces_stitched_from_far_apart_are_caught():
                         + "[5] Therefore, there is no constructive trust resulting from an unjust enrichment."}]
     answer = '"she contributed financially to the purchase... there is no constructive trust" (2015 ONSC 1984, para 3)'
     assert check_answer(answer, sources)[0]["result"] == "quote not found in source"
+    
+def test_first_piece_appearing_earlier_does_not_break_the_chain():
+    sources = [{"citation": "2023 SCC 3", "paragraph_number": 92, "last_paragraph_number": 97,
+                "text": "[92] a firearm is an aggravating factor. " + "More reasons follow. " * 30
+                        + "[97] As discussed above, firearm in this context encompasses ordinary hunting rifles."}]
+    answer = '"Firearm... encompasses ordinary hunting rifles" (2023 SCC 3, para 97)'
+    assert check_answer(answer, sources)[0]["result"] == "verified"

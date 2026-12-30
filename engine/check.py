@@ -26,17 +26,22 @@ def find_cited_sources(citation_text, sources):
 
 
 def pieces_appear_in_order_close_together(quote_pieces, case_text):
-    """True if each piece is found after the last one, with only a short gap between."""
-    search_start = 0
-    previous_piece_end = None
-    for piece in quote_pieces:
-        piece_position = case_text.find(piece, search_start)
-        if piece_position == -1:
-            return False
-        if previous_piece_end is not None and piece_position - previous_piece_end > MAXIMUM_GAP_BETWEEN_QUOTE_PIECES:
+    """True if, from some starting point, each piece follows the last with only a short gap."""
+    first_piece_position = case_text.find(quote_pieces[0])
+    while first_piece_position != -1:
+        if chain_continues(quote_pieces[1:], case_text, first_piece_position + len(quote_pieces[0])):
+            return True
+        first_piece_position = case_text.find(quote_pieces[0], first_piece_position + 1)
+    return False
+
+
+def chain_continues(remaining_pieces, case_text, previous_piece_end):
+    """True if the remaining pieces each follow the last within the allowed gap."""
+    for piece in remaining_pieces:
+        piece_position = case_text.find(piece, previous_piece_end)
+        if piece_position == -1 or piece_position - previous_piece_end > MAXIMUM_GAP_BETWEEN_QUOTE_PIECES:
             return False
         previous_piece_end = piece_position + len(piece)
-        search_start = previous_piece_end
     return True
 
 

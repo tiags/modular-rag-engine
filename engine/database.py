@@ -12,7 +12,7 @@ def connect():
     """Open a connection, using the password in .env."""
     load_dotenv()
     return psycopg.connect(
-        host="localhost",
+        host=os.environ.get("DATABASE_HOST", "localhost"),
         dbname="rag",
         user="rag",
         password=os.environ["POSTGRES_PASSWORD"],

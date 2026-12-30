@@ -10,5 +10,21 @@ services:
     volumes:
       - database_files:/var/lib/postgresql/data
 
+  app:
+    build: .
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set this in .env}
+      DATABASE_HOST: database
+      OLLAMA_HOST: http://host.docker.internal:11434
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "8000:8000"
+    volumes:
+      - model_cache:/root/.cache/huggingface
+    depends_on:
+      - database
+
 volumes:
   database_files:
+  model_cache:
