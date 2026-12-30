@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canadian Law Research Assistant</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; color: #222; line-height: 1.6; }
+  h1 { font-size: 1.5rem; margin-bottom: 0.25rem; }
+  .subtitle { color: #666; margin-top: 0; }
+  textarea { width: 100%; min-height: 90px; font: inherit; padding: 0.6rem; box-sizing: border-box; }
+  button { margin-top: 0.5rem; padding: 0.6rem 1.2rem; font: inherit; cursor: pointer; }
+  #status { color: #666; margin-top: 1rem; }
+  .trust { margin-top: 1.5rem; padding: 0.8rem 1rem; border-radius: 8px; font-weight: 600; }
+  .trust.high { background: #e3f4e8; color: #1d5c2e; }
+  .trust.medium { background: #fdf1d8; color: #6b4a07; }
+  .trust.low { background: #fbe3e1; color: #7a2018; }
+  .trust-bar { height: 8px; background: rgba(0, 0, 0, 0.1); border-radius: 4px; margin-top: 0.5rem; }
+  .trust-fill { height: 100%; border-radius: 4px; background: currentColor; }
+  #answer { white-space: pre-wrap; margin-top: 1rem; }
+  .check { margin: 0.2rem 0; }
+  details { margin: 0.5rem 0; border-top: 1px solid #ddd; padding-top: 0.5rem; }
+  summary { cursor: pointer; font-weight: 600; }
+  .source-text { white-space: pre-wrap; font-size: 0.9rem; color: #444; }
+</style>
+</head>
+<body>
+<h1>Canadian Law Research Assistant</h1>
+<p class="subtitle">Answers come only from court decisions in the library, with every quote checked.</p>
+
+<textarea id="question" placeholder="Describe your situation or ask a legal question…"></textarea>
+<button id="ask-button">Ask</button>
+<p id="status"></p>
+
+<div id="result" hidden>
+  <div id="trust" class="trust"></div>
+  <div id="answer"></div>
+  <h2>Quote check</h2>
+  <div id="checks"></div>
+  <h2>Sources</h2>
+  <div id="sources"></div>
+</div>
+
+<script>
+const askButton = document.getElementById("ask-button");
+
+askButton.addEventListener("click", async () => {
+  const questionText = document.getElementById("question").value.trim();
+  if (!questionText) {
+    document.getElementById("status").textContent = "Please type a question first.";
+    return;
+  }
+  askButton.disabled = true;
+  document.getElementById("result").hidden = true;
+  document.getElementById("status").textContent = "Searching and writing an answer… this takes about 2–3 minutes.";
+
+  try {
+    const response = await fetch("/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: questionText, library: "law" }),
+    });
+    const result = await response.json();
+    showResult(result);
+    document.getElementById("status").textContent = "";
+  } catch (error) {
+    document.getElementById("status").textContent = "Something went wrong. Please try again.";
+  }
+  askButton.disabled = false;
+});
+
+function showResult(result) {
+  const trust = result.trust;
+  const trustLevel = trust.score >= 75 ? "high" : trust.score >= 55 ? "medium" : "low";
+  const trustBox = document.getElementById("trust");
+  trustBox.className = "trust " + trustLevel;
+  trustBox.textContent =
+    `Trust: ${trust.score}/100 · ${trust.source_label} sources · ` +
+    `${trust.verified_count} of ${trust.quote_count} quotes verified`;
+  const trustBar = document.createElement("div");
+  trustBar.className = "trust-bar";
+  const trustFill = document.createElement("div");
+  trustFill.className = "trust-fill";
+  trustFill.style.width = trust.score + "%";
+  trustBar.appendChild(trustFill);
+  trustBox.appendChild(trustBar);
+
+  document.getElementById("answer").textContent = result.answer;
+
+  const checksBox = document.getElementById("checks");
+  checksBox.innerHTML = "";
+  for (const check of result.checks) {
+    const line = document.createElement("div");
+    line.className = "check";
+    const mark = check.result === "verified" ? "✓" : "✗";
+    line.textContent = `${mark} ${check.citation_text}: ${check.result}`;
+    checksBox.appendChild(line);
+  }
+
+  const sourcesBox = document.getElementById("sources");
+  sourcesBox.innerHTML = "";
+  for (const source of result.sources) {
+    const details = document.createElement("details");
+    const summary = document.createElement("summary");
+    const paragraphs = source.paragraph_number
+      ? (source.last_paragraph_number && source.last_paragraph_number !== source.paragraph_number
+          ? `, paras ${source.paragraph_number}–${source.last_paragraph_number}`
+          : `, para ${source.paragraph_number}`)
+      : "";
+    summary.textContent = `${source.citation}${paragraphs} · ${source.title}`;
+    const text = document.createElement("div");
+    text.className = "source-text";
+    text.textContent = source.text;
+    details.appendChild(summary);
+    details.appendChild(text);
+    sourcesBox.appendChild(details);
+  }
+  document.getElementById("result").hidden = false;
+}
+</script>
+</body>
+</html>

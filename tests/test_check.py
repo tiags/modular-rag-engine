@@ -75,3 +75,15 @@ def test_bracketed_change_in_source_still_matches():
 def test_bracketed_change_in_quote_is_a_gap():
     answer = '"[she] could have waited until she had assurance of another job" (2021 SST 180, para 21)'
     assert first_result(answer) == "verified"
+    
+def test_brackets_inside_a_citation_are_kept():
+    found = find_quoted_citations('"a rule" (RSY 2002, c 83, s 22(2), Yukon). Why.')
+    assert found[0]["citation_text"] == "RSY 2002, c 83, s 22(2), Yukon"
+    
+def test_pieces_stitched_from_far_apart_are_caught():
+    sources = [{"citation": "2015 ONSC 1984", "paragraph_number": 3, "last_paragraph_number": 5,
+                "text": "[3] Ms. Yonathan claims she contributed financially to the purchase. "
+                        + "Other submissions follow. " * 20
+                        + "[5] Therefore, there is no constructive trust resulting from an unjust enrichment."}]
+    answer = '"she contributed financially to the purchase... there is no constructive trust" (2015 ONSC 1984, para 3)'
+    assert check_answer(answer, sources)[0]["result"] == "quote not found in source"

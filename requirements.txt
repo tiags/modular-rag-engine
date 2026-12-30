@@ -5,3 +5,7 @@ ollama
 psycopg[binary]
 python-dotenv
 fastembed
+sentence-transformers
+pytest
+fastapi
+uvicorn

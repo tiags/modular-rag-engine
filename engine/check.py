@@ -2,8 +2,8 @@
 
 import re
 
-QUOTE_WITH_CITATION = re.compile(r'[“"]([^”"]+)[”"]\s*\(([^)]+)\)')
-
+QUOTE_WITH_CITATION = re.compile(r'[“"]([^”"]+)[”"]\s*\(((?:[^()]|\([^()]*\))+)\)')
+MAXIMUM_GAP_BETWEEN_QUOTE_PIECES = 300
 
 def find_quoted_citations(answer_text):
     """Return each quote in the answer with the citation written after it."""
@@ -25,6 +25,21 @@ def find_cited_sources(citation_text, sources):
     return [source for source in matching_sources if len(source["citation"]) == longest_citation]
 
 
+def pieces_appear_in_order_close_together(quote_pieces, case_text):
+    """True if each piece is found after the last one, with only a short gap between."""
+    search_start = 0
+    previous_piece_end = None
+    for piece in quote_pieces:
+        piece_position = case_text.find(piece, search_start)
+        if piece_position == -1:
+            return False
+        if previous_piece_end is not None and piece_position - previous_piece_end > MAXIMUM_GAP_BETWEEN_QUOTE_PIECES:
+            return False
+        previous_piece_end = piece_position + len(piece)
+        search_start = previous_piece_end
+    return True
+
+
 def check_quote(found, sources):
     """Return a short verdict on one quote and its citation."""
     cited_sources = find_cited_sources(found["citation_text"], sources)
@@ -33,7 +48,8 @@ def check_quote(found, sources):
 
     case_text = normalize(" ".join(source["text"] for source in cited_sources))
     quote_pieces = [piece for piece in re.split(r"\.\.\.|…|\[[^\]]*\]", found["quote"]) if piece.strip()]
-    if not all(normalize(piece) in case_text for piece in quote_pieces):
+    normalized_pieces = [normalize(piece) for piece in quote_pieces]
+    if not pieces_appear_in_order_close_together(normalized_pieces, case_text):
         return "quote not found in source"
 
     paragraph_match = re.search(r"paras?\s+(\d+)", found["citation_text"])
