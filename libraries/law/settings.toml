@@ -18,6 +18,11 @@ main_heading = '^(?:[IVX]+\.\s|(?:Overview|Introduction|Background|Facts|Issues?
 number_of_results = 5
 embedding_model = "Octen/Octen-Embedding-0.6B"
 
+[answer]
+provider = "gemini"
+model = "gemini-3.5-flash-lite"
+# For local answers on personal server: provider = "ollama", model = "qwen3.5:35b-a3b"
+
 [trust]
 # From evaluation/calibrate_similarity.py on the 532 benchmark questions
 # (Octen, hybrid search 70/30, best 5 passages per case).

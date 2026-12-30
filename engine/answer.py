@@ -3,6 +3,11 @@
 import ollama
 import sys
 import tomllib
+import os
+
+from dotenv import load_dotenv
+from google import genai
+from google.genai import types
 
 from engine.search import hybrid_search, rank_documents_by_all_passages
 from engine.check import check_answer
@@ -50,7 +55,7 @@ def build_prompt(question_text, sources, library_name):
         prompt_template = prompt_file.read()
     return prompt_template.format(sources=format_sources(sources), question=question_text)
 
-def generate_answer(prompt, answer_model=ANSWER_MODEL):
+def generate_with_ollama(prompt, answer_model):
     """Send the prompt to a local model through Ollama and return its answer."""
     response = ollama.chat(
         model=answer_model,
@@ -60,6 +65,24 @@ def generate_answer(prompt, answer_model=ANSWER_MODEL):
     )
     return response["message"]["content"]
 
+def generate_with_gemini(prompt, answer_model):
+    """Send the prompt to a Gemini model through Google's API and return its answer."""
+    load_dotenv()
+    client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+    response = client.models.generate_content(
+        model=answer_model,
+        contents=prompt,
+        config=types.GenerateContentConfig(temperature=0.2),
+    )
+    return response.text
+
+
+def generate_answer(prompt, answer_settings):
+    """Send the prompt to the answer model named in the library's settings."""
+    if answer_settings["provider"] == "gemini":
+        return generate_with_gemini(prompt, answer_settings["model"])
+    return generate_with_ollama(prompt, answer_settings["model"])
+
 def answer_question(question_text, library_name):
     """Answer a question from a library, with its sources and trust score."""
     with open(f"libraries/{library_name}/settings.toml", "rb") as settings_file:
@@ -68,7 +91,7 @@ def answer_question(question_text, library_name):
     sources, best_similarity = find_sources(
         question_text, library_name, library_settings["search"]["embedding_model"]
     )
-    answer_text = generate_answer(build_prompt(question_text, sources, library_name))
+    answer_text = generate_answer(build_prompt(question_text, sources, library_name), library_settings["answer"])
     checks = check_answer(answer_text, sources)
     trust = trust_score(best_similarity, checks, library_settings["trust"])
     return {
