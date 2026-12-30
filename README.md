@@ -40,6 +40,22 @@ MRR (Mean Reciprocal Rank) measures how high the first correct case appears, fro
 
 - Canadian case law
 
+## Trust score
+
+Every answer gets a score from 0 to 100, built only from measured signals, never the model's opinion of itself:
+
+1. **Source strength:** how closely the best passage matches the question (cosine similarity). Calibrated on the 532 benchmark questions:
+
+| Best similarity | Correct case in top 5 |
+|---|---|
+| 0.447 to 0.580 | 60.4% |
+| 0.580 to 0.621 | 70.8% |
+| 0.621 to 0.651 | 76.4% |
+| 0.651 to 0.684 | 81.1% |
+| 0.684 to 0.808 | 88.0% |
+
+2. **Quote check:** code checks that every quote appears word for word in the source it cites, within the cited paragraphs. Any failed quote, or an answer with no quotes, caps the score at 40.
+
 ## Status
 
 Search and evaluation are working. Chatbot, Docker packaging and a live demo are next. The engine should provide built-in evaluation on its ongoing accuracy.
@@ -50,4 +66,6 @@ Python, PostgreSQL with pgvector, and Docker.
 
 ## Limitations
 
-Given Law cases paragraph splitter logic, quoted paragraphs from another case can occasionally be mistaken for the next paragraph. This may affect up to 3% of documents.
+- Because of how the paragraph splitter counts numbers (law library), quoted paragraphs from another case can occasionally be mistaken for the next paragraph.
+- The trust score checks sources and quotes, not reasoning: an answer can quote correctly but draw a conclusion the quotes don't support. *Planned: a second model to check conclusions against the quotes*
+- Chronology isn't considered yet: older cases may describe law that has since changed (for example, cannabis rules before legalization in 2018).
