@@ -6,6 +6,7 @@ import tomllib
 
 from engine.search import hybrid_search, rank_documents_by_all_passages
 from engine.check import check_answer
+from engine.trust import trust_score
 
 
 PASSAGES_TO_SEARCH = 200
@@ -22,7 +23,11 @@ def find_sources(question_text, library_name, model_name, number_of_cases=5, pas
     for citation in ranked_citations[:number_of_cases]:
         case_passages = [result for result in results if result["citation"] == citation]
         sources.extend(case_passages[:passages_shown_per_case])
-    return sources
+    best_similarity = max(
+        (result["similarity"] for result in results if result.get("similarity") is not None),
+        default=0.0,
+    )
+    return sources, best_similarity
 
 def format_sources(sources):
     """Number each passage, with its citation and paragraphs as a header."""
@@ -58,15 +63,20 @@ def generate_answer(prompt, answer_model=ANSWER_MODEL):
 if __name__ == "__main__":
     library_name, question_text = sys.argv[1], sys.argv[2]
     with open(f"libraries/{library_name}/settings.toml", "rb") as settings_file:
-        search_settings = tomllib.load(settings_file)["search"]
+        library_settings = tomllib.load(settings_file)
+    search_settings = library_settings["search"]
 
-    sources = find_sources(question_text, library_name, search_settings["embedding_model"])
+    sources, best_similarity = find_sources(question_text, library_name, search_settings["embedding_model"])
     answer_text = generate_answer(build_prompt(question_text, sources, library_name))
     print(answer_text)
 
     checks = check_answer(answer_text, sources)
-    verified_count = sum(check["result"] == "verified" for check in checks)
-    print(f"\nQuote check: {verified_count} of {len(checks)} quotes verified")
+    trust = trust_score(best_similarity, checks, library_settings["trust"])
+    print(
+        f"\nTrust: {trust['score']}/100 · {trust['source_label']} sources · "
+        f"{trust['verified_count']} of {trust['quote_count']} quotes verified"
+    )
+    
     for check in checks:
         if check["result"] != "verified":
             print(f"  ✗ {check['result']}: {check['citation_text']}")

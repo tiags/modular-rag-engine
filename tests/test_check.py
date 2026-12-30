@@ -64,3 +64,14 @@ def test_different_quote_marks_still_match():
 def test_each_piece_around_an_ellipsis_is_checked():
     answer = '"In most cases... before making a unilateral decision" (2021 SST 180, para 18)'
     assert first_result(answer) == "verified"
+    
+def test_bracketed_change_in_source_still_matches():
+    sources = [{"citation": "2024 FC 2038", "paragraph_number": 9, "last_paragraph_number": 9,
+                "text": "“[t]he test for determining whether an individual had ‘just cause’”"}]
+    answer = '"The test for determining whether an individual had just cause" (2024 FC 2038, para 9)'
+    assert check_answer(answer, sources)[0]["result"] == "verified"
+
+
+def test_bracketed_change_in_quote_is_a_gap():
+    answer = '"[she] could have waited until she had assurance of another job" (2021 SST 180, para 21)'
+    assert first_result(answer) == "verified"

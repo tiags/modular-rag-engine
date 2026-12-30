@@ -14,7 +14,7 @@ def find_quoted_citations(answer_text):
     
 def normalize(text):
     """Lower-case the text, drop quote marks and apostrophes, collapse spaces."""
-    text = re.sub(r"[\"'‘’“”]", "", text)
+    text = re.sub(r"[\"'‘’“”\[\]]", "", text)
     return " ".join(text.lower().split())
 
 
@@ -32,7 +32,7 @@ def check_quote(found, sources):
         return "citation not in sources"
 
     case_text = normalize(" ".join(source["text"] for source in cited_sources))
-    quote_pieces = [piece for piece in re.split(r"\.\.\.|…", found["quote"]) if piece.strip()]
+    quote_pieces = [piece for piece in re.split(r"\.\.\.|…|\[[^\]]*\]", found["quote"]) if piece.strip()]
     if not all(normalize(piece) in case_text for piece in quote_pieces):
         return "quote not found in source"
 
