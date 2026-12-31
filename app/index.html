@@ -52,7 +52,7 @@ askButton.addEventListener("click", async () => {
   }
   askButton.disabled = true;
   document.getElementById("result").hidden = true;
-  document.getElementById("status").textContent = "Searching and writing an answer… this takes about 2–3 minutes.";
+  document.getElementById("status").textContent = "Searching and writing an answer… this usually takes less than 10 seconds.";
 
   try {
     const response = await fetch("/ask", {
@@ -68,6 +68,16 @@ askButton.addEventListener("click", async () => {
   }
   askButton.disabled = false;
 });
+
+function sourceLabel(source) {
+  if (!source.paragraph_number) {
+    return source.citation;
+  }
+  if (source.last_paragraph_number && source.last_paragraph_number !== source.paragraph_number) {
+    return `${source.citation}, paras ${source.paragraph_number}–${source.last_paragraph_number}`;
+  }
+  return `${source.citation}, para ${source.paragraph_number}`;
+}
 
 function showResult(result) {
   const trust = result.trust;
@@ -99,21 +109,26 @@ function showResult(result) {
 
   const sourcesBox = document.getElementById("sources");
   sourcesBox.innerHTML = "";
+  const labelTotals = {};
   for (const source of result.sources) {
+    const label = sourceLabel(source);
+    labelTotals[label] = (labelTotals[label] || 0) + 1;
+  }
+  const labelsSeen = {};
+  for (const source of result.sources) {
+    const label = sourceLabel(source);
+    labelsSeen[label] = (labelsSeen[label] || 0) + 1;
+    const partNote = labelTotals[label] > 1 ? ` (part ${labelsSeen[label]} of ${labelTotals[label]})` : "";
     const details = document.createElement("details");
     const summary = document.createElement("summary");
-    const paragraphs = source.paragraph_number
-      ? (source.last_paragraph_number && source.last_paragraph_number !== source.paragraph_number
-          ? `, paras ${source.paragraph_number}–${source.last_paragraph_number}`
-          : `, para ${source.paragraph_number}`)
-      : "";
-    summary.textContent = `${source.citation}${paragraphs} · ${source.title}`;
+    summary.textContent = `${label}${partNote} · ${source.title}`;
     const text = document.createElement("div");
     text.className = "source-text";
     text.textContent = source.text;
     details.appendChild(summary);
     details.appendChild(text);
     sourcesBox.appendChild(details);
+
   }
   document.getElementById("result").hidden = false;
 }
