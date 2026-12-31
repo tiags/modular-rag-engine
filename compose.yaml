@@ -1,6 +1,7 @@
 services:
   database:
     image: pgvector/pgvector:pg17
+    restart: unless-stopped
     environment:
       POSTGRES_USER: rag
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set this in .env}
@@ -12,8 +13,10 @@ services:
 
   app:
     build: .
+    restart: unless-stopped
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set this in .env}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:?Set this in .env}
       DATABASE_HOST: database
       OLLAMA_HOST: http://host.docker.internal:11434
     extra_hosts:
