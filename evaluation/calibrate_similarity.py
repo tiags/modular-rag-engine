@@ -39,3 +39,8 @@ for group_number in range(NUMBER_OF_GROUPS):
     group = question_results[start:end]
     hit_rate = sum(found for _, found in group) / len(group)
     print(f"{group[0][0]:.3f} to {group[-1][0]:.3f}     {hit_rate:.1%}")
+    
+print()
+for threshold in (0.45, 0.48, 0.50, 0.52):
+    questions_below = sum(similarity < threshold for similarity, _ in question_results)
+    print(f"Below {threshold:.2f}: {questions_below} of {len(question_results)} benchmark questions")

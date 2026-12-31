@@ -13,6 +13,10 @@ def trust_score(best_similarity, checks, trust_settings):
     all_quotes_verified = bool(checks) and verified_count == len(checks)
     if not all_quotes_verified:
         score = min(score, trust_settings["failed_quote_cap"])
+    
+    if best_similarity < trust_settings["no_sources_threshold"]:
+        score = min(score, trust_settings["no_sources_score"])
+        source_label = "no relevant"
 
     return {
         "score": score,

@@ -30,3 +30,5 @@ similarity_boundaries = [0.580, 0.621, 0.651, 0.684]
 success_rates = [60, 71, 76, 81, 88]
 source_labels = ["weak", "moderate", "moderate", "strong", "strong"]
 failed_quote_cap = 40
+no_sources_threshold = 0.48
+no_sources_score = 20

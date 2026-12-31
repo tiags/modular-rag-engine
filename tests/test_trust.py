@@ -5,6 +5,8 @@ TRUST_SETTINGS = {
     "success_rates": [60, 71, 76, 81, 88],
     "source_labels": ["weak", "moderate", "moderate", "strong", "strong"],
     "failed_quote_cap": 40,
+    "no_sources_threshold": 0.48,
+    "no_sources_score": 20,
 }
 ALL_VERIFIED = [{"result": "verified"}] * 3
 ONE_FAILED = [{"result": "verified"}, {"result": "quote not found in source"}]
@@ -28,3 +30,7 @@ def test_no_quotes_caps_the_score():
 
 def test_a_boundary_value_goes_to_the_group_above():
     assert trust_score(0.580, ALL_VERIFIED, TRUST_SETTINGS)["score"] == 71
+    
+def test_very_low_similarity_means_no_relevant_sources():
+    result = trust_score(0.40, ALL_VERIFIED, TRUST_SETTINGS)
+    assert result["score"] == 20 and result["source_label"] == "no relevant"
