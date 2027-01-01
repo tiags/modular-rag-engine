@@ -84,9 +84,10 @@ function showResult(result) {
   const trustLevel = trust.score >= 75 ? "high" : trust.score >= 55 ? "medium" : "low";
   const trustBox = document.getElementById("trust");
   trustBox.className = "trust " + trustLevel;
-  trustBox.textContent =
-    `Trust: ${trust.score}/100 · ${trust.source_label} sources · ` +
-    `${trust.verified_count} of ${trust.quote_count} quotes verified`;
+  const quoteText = trust.quote_count > 0
+    ? ` · ${trust.verified_count} of ${trust.quote_count} quotes verified`
+    : "";
+  trustBox.textContent = `Trust: ${trust.score}/100 · ${trust.source_label} sources${quoteText}`;
   const trustBar = document.createElement("div");
   trustBar.className = "trust-bar";
   const trustFill = document.createElement("div");
@@ -129,6 +130,10 @@ function showResult(result) {
     details.appendChild(text);
     sourcesBox.appendChild(details);
 
+  }
+  const hasSources = result.sources.length > 0;
+  for (const heading of document.querySelectorAll("#result h2")) {
+    heading.hidden = !hasSources;
   }
   document.getElementById("result").hidden = false;
 }

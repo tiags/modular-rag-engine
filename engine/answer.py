@@ -18,6 +18,11 @@ PASSAGES_TO_SEARCH = 200
 PASSAGES_COUNTED_PER_CASE = 5
 ANSWER_MODEL = "qwen3.5:35b-a3b"
 
+NO_SOURCES_MESSAGE = (
+    "The library doesn't contain documents relevant to this question. "
+    "Try rephrasing it, or ask about a topic the library covers."
+)
+
 
 def find_sources(question_text, library_name, model_name, number_of_cases=5, passages_shown_per_case=2):
     """Return the best cases for a question, each with its best passages."""
@@ -91,6 +96,14 @@ def answer_question(question_text, library_name):
     sources, best_similarity = find_sources(
         question_text, library_name, library_settings["search"]["embedding_model"]
     )
+    if best_similarity < library_settings["trust"]["no_sources_threshold"]:
+        return {
+            "question": question_text,
+            "answer": NO_SOURCES_MESSAGE,
+            "trust": trust_score(best_similarity, [], library_settings["trust"]),
+            "checks": [],
+            "sources": [],
+        }
     answer_text = generate_answer(build_prompt(question_text, sources, library_name), library_settings["answer"])
     checks = check_answer(answer_text, sources)
     trust = trust_score(best_similarity, checks, library_settings["trust"])
